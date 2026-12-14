@@ -6,7 +6,8 @@ from types import SimpleNamespace
 import yaml
 
 ASSET_PATH = Path(__file__).with_name("assets") / "k1.xml"
-_table = yaml.safe_load(Path(__file__).with_name("joints.yaml").read_text())
+JOINT_TABLE_PATH = Path(__file__).with_name("joints.yaml")
+_table = yaml.safe_load(JOINT_TABLE_PATH.read_text())
 JOINTS = tuple(SimpleNamespace(**row) for row in _table["joints"])
 GEOMETRY = SimpleNamespace(**_table["parallel_ankle"])
 JOINT_NAMES = tuple(j.name for j in JOINTS)
@@ -20,10 +21,8 @@ MOTOR_BOUNDS = tuple(
 MASSLESS_FIXED_BODY_NAMES = ("left_hand_end_ball", "right_hand_end_ball")
 KP = (4.0, 4.0) + (20.0,) * 8 + (80.0, 80.0, 80.0, 80.0, 50.0, 50.0) * 2
 KD = (0.25, 0.25) + (2.0,) * 8 + (4.0, 4.0, 4.0, 4.0, 2.0, 2.0) * 2
-EFFORT_LIMIT = TORQUE_LIMIT
-SPEED_LIMIT = VELOCITY_LIMIT
 ACTION_SCALE = tuple(
-    (0.5 if 2 <= i < 10 else 0.25) * t / p for i, (t, p) in enumerate(zip(EFFORT_LIMIT, KP, strict=True))
+    (0.5 if 2 <= i < 10 else 0.25) * t / p for i, (t, p) in enumerate(zip(TORQUE_LIMIT, KP, strict=True))
 )
 
 
