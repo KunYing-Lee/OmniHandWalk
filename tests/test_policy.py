@@ -61,3 +61,39 @@ def test_policy_graph(tmp_path, task, width):
     checkpoint["motion_sha256"] = "invalid"
     with pytest.raises(ValueError, match="motion_sha256"):
         load_actor(checkpoint)
+
+
+def test_hold_to_walk_transfer_preserves_actions_at_zero_command():
+    from handstand_walk.checkpoint import transfer_state
+
+    opts = ppo_config()
+    args = {k: v for k, v in opts["actor"].items() if k != "class_name"}
+    torch.manual_seed(0)
+
+    def build(width):
+        sample = TensorDict({"policy": torch.zeros(1, width)}, batch_size=[1])
+        return MLPModel(sample, opts["obs_groups"], "actor", 22, **deepcopy(args)).eval()
+
+    hold, walk = build(122), build(125)
+    with torch.no_grad():
+        for parameter in hold.parameters():
+            parameter.normal_(0, 0.1)
+        hold.obs_normalizer._mean.normal_()
+        hold.obs_normalizer._std.uniform_(0.5, 2.0)
+        hold.distribution.std_param.uniform_(0.2, 0.9)
+    hold_contract = identity(HandstandConfig("hold"))["observation_contract"]
+    walk_contract = identity(HandstandConfig("walk"))["observation_contract"]
+    state = transfer_state(
+        hold.state_dict(), walk.state_dict(), hold_contract["actor_fields"], walk_contract["actor_fields"]
+    )
+    walk.load_state_dict(state, strict=True)
+    assert torch.equal(walk.distribution.std_param, hold.distribution.std_param)
+    obs = torch.randn(300, 122)
+    command = torch.zeros(300, 3)
+    with torch.no_grad():
+        expected = hold(TensorDict({"policy": obs}, batch_size=[300]))
+        actual = walk(TensorDict({"policy": torch.cat((obs, command), -1)}, batch_size=[300]))
+    assert (expected - actual).abs().max() <= 1e-5
+    # Nonzero commands change nothing yet: the new input weights are zero.
+    shifted = walk(TensorDict({"policy": torch.cat((obs, torch.ones(300, 3)), -1)}, batch_size=[300]))
+    assert (expected - shifted).abs().max() <= 1e-5

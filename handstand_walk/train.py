@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .checkpoint import identity
-from .env.config import HandstandConfig
+from .checkpoint import identity, transfer_state
+from .env.config import HandstandConfig, observation_contract
 from .sim.contact_lock import checked_simulation_launcher
 
 STD_FLOOR, STD_FLOOR_UNTIL = 0.25, 2000
@@ -63,7 +63,7 @@ def ppo_config(seed=42, iterations=30000):
     }
 
 
-def train(env, wrapped, output, iterations):
+def train(env, wrapped, output, iterations, init=None):
     from rsl_rl.runners import OnPolicyRunner
     from rsl_rl.utils import check_nan
 
@@ -73,6 +73,20 @@ def train(env, wrapped, output, iterations):
     run.update(ppo_config=config, experiment=asdict(experiment), solver=asdict(experiment.solver))
     (output / "config.json").write_text(json.dumps(run, indent=2))
     runner = OnPolicyRunner(wrapped, deepcopy(config), str(output), experiment.device)
+    if init is not None:
+        for name in ("actor", "critic"):
+            network = getattr(runner.alg, name)
+            network.load_state_dict(
+                transfer_state(
+                    init[f"{name}_state_dict"],
+                    network.state_dict(),
+                    init["observation_contract"][f"{name}_fields"],
+                    observation_contract(experiment)[f"{name}_fields"],
+                ),
+                strict=True,
+            )
+        run["init_checkpoint_sha256"] = init["sha256"]
+        (output / "config.json").write_text(json.dumps(run, indent=2))
     runner.alg.train_mode()
     env.stagger_episodes()
     runner.logger.init_logging_writer()
@@ -135,12 +149,22 @@ def main(argv=None):
     parser.add_argument("--num-envs", type=int, default=4096)
     parser.add_argument("--iterations", type=int, default=30000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--init-checkpoint", type=Path, help="Warm start from a checkpoint (hold to walk transfer)")
     args = parser.parse_args(argv)
     if args.iterations < 1 or args.num_envs < 1:
         parser.error("Environment count and iterations must be positive")
     if args.output.exists() and any(args.output.iterdir()):
         parser.error("Select an empty output directory")
     experiment = HandstandConfig(args.task, args.num_envs, args.seed, args.device)
+    init = None
+    if args.init_checkpoint is not None:
+        import hashlib
+
+        init = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
+        init["sha256"] = hashlib.sha256(args.init_checkpoint.read_bytes()).hexdigest()
+        for field, value in identity(experiment).items():
+            if field not in ("observation_contract", "motion_sha256") and init[field] != value:
+                parser.error(f"Initial checkpoint mismatch for {field}")
     launch = checked_simulation_launcher()
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -155,7 +179,7 @@ def main(argv=None):
     with launch(make_env_cfg(experiment)):
         env = HandstandEnv(make_env_cfg(experiment), experiment)
         try:
-            train(env, RslRlVecEnvWrapper(env), args.output, args.iterations)
+            train(env, RslRlVecEnvWrapper(env), args.output, args.iterations, init)
         finally:
             env.close()
 
