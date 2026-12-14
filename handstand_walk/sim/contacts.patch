@@ -1,0 +1,298 @@
+--- a/mujoco_warp/_src/collision_gjk.py
++++ b/mujoco_warp/_src/collision_gjk.py
+@@ -32,6 +32,18 @@
+ 
+ MINVAL = 1e-15
+ MINVAL2 = 1e-30
++
++# hfield prism top faces with a normal at most 30 degrees from vertical are flat
++HFIELD_FLAT_COS = 0.866
++# hfield contact normals at least 60 degrees from the top face normal are side faces
++HFIELD_SIDE_COS = 0.5
++# a top face penetration replaces the EPA depth if it is at most this much deeper (m). EPA's choice
++# between faces whose depths differ by less is arbitrary at float32 precision.
++HFIELD_DEPTH_TOL = 1.0e-4
++# tolerance of the top face footprint test, in affine coordinates of the top face
++HFIELD_FOOTPRINT_TOL = 0.02
++# distance to the grid boundary below which a side face is part of the surface
++HFIELD_BOUNDARY_TOL = 1.0e-4
+ MAXVAL = 1e15
+ MAXVAL2 = 1e30
+ 
+@@ -775,6 +787,10 @@
+ 
+ @wp.func
+ def _tri_affine_coord(v1: wp.vec3, v2: wp.vec3, v3: wp.vec3, p: wp.vec3) -> wp.vec3:
++  p = p - v1
++  v2 = v2 - v1
++  v3 = v3 - v1
++  v1 = wp.vec3(0.0, 0.0, 0.0)
+   # compute minors as in S2D
+   M_14 = v2[1] * v3[2] - v2[2] * v3[1] - v1[1] * v3[2] + v1[2] * v3[1] + v1[1] * v2[2] - v1[2] * v2[1]
+   M_24 = v2[0] * v3[2] - v2[2] * v3[0] - v1[0] * v3[2] + v1[2] * v3[0] + v1[0] * v2[2] - v1[2] * v2[0]
+@@ -958,44 +974,6 @@
+   x2[1] = v1[1] * l1 + v2[1] * l2 + v3[1] * l3
+   x2[2] = v1[2] * l1 + v2[2] * l2 + v3[2] * l3
+ 
+-  # correct witness points for hfield geoms
+-  i1 = pt.vert_index[2 * face[0]]
+-  i2 = pt.vert_index[2 * face[1]]
+-  i3 = pt.vert_index[2 * face[2]]
+-  if geomtype1 == GeomType.HFIELD and (i1 != i2 or i1 != i3):
+-    # TODO(kbayes): Fix case where geom2 is near bottom of height field or "extreme" prism heights
+-    n = wp.vec3(0.0, 0.0, 1.0)
+-
+-    # height field prism vertices
+-    a = geom1.hfprism[3]
+-    b = geom1.hfprism[4]
+-    c = geom1.hfprism[5]
+-
+-    # TODO(kbayes): Support cases where geom2 is larger than the height field
+-    if geomtype2 == GeomType.CAPSULE or geomtype2 == GeomType.SPHERE:
+-      radius = geom2.size[0]
+-      margin = geom2.margin
+-      geom2.margin = 0.0
+-      geom2.size = wp.vec3(0.0, geom2.size[1], geom2.size[2])
+-      sp = support(geom2, geomtype2, x2)
+-      x2 = sp.point - (0.5 * margin + radius) * n
+-      geom2.size[0] = radius
+-      geom2.margin = margin
+-    else:
+-      x2 = wp.normalize(x2)
+-      sp = support(geom2, geomtype2, x2)
+-      x2 = sp.point
+-
+-    coordinates2 = _tri_affine_coord(a, b, c, x2)
+-    if coordinates2[0] > 0.0 and coordinates2[1] > 0.0 and coordinates2[2] > 0.0:
+-      x1 = coordinates2[0] * a + coordinates2[1] * b + coordinates2[2] * c
+-    else:
+-      p = c
+-      p = wp.where(coordinates2[1] > 0, b, p)
+-      p = wp.where(coordinates2[0] > 0, a, p)
+-      x1 = x2 - wp.dot(x2 - p, n) * n
+-    return x1, x2, -wp.norm_l2(x1 - x2)
+-
+   # face on geom 1
+   v1 = pt.vert[2 * face[0]]
+   v2 = pt.vert[2 * face[1]]
+@@ -2297,36 +2275,7 @@
+   dist = result.dist
+   x1 = result.x1
+   x2 = result.x2
+-
+-  if geomtype1 == GeomType.HFIELD:
+-    v = result.simplex_index1[0]
+-    is_side = bool(False)
+-    for i in range(result.dim):
+-      if result.simplex_index1[i] != v:
+-        is_side = True
+-        break
+ 
+-    if is_side:
+-      n = wp.vec3(0.0, 0.0, 1.0)
+-      sp = support(geom2, geomtype2, x2)
+-      x2 = sp.point - margin2 * n
+-
+-      # height field prism vertices
+-      a = geom1.hfprism[3]
+-      b = geom1.hfprism[4]
+-      c = geom1.hfprism[5]
+-
+-      coordinates = _tri_affine_coord(a, b, c, x2)
+-      if coordinates[0] > 0.0 and coordinates[1] > 0.0 and coordinates[2] > 0.0:
+-        x1 = coordinates[0] * a + coordinates[1] * b + coordinates[2] * c
+-      else:
+-        p = c
+-        p = wp.where(coordinates[1] > 0.0, b, p)
+-        p = wp.where(coordinates[0] > 0.0, a, p)
+-        x1 = x2 - wp.dot(x2 - p, n) * n
+-      dist = -wp.norm_l2(x1 - x2)
+-      return dist, x1, x2
+-
+   n = wp.normalize(x2 - x1)
+   if margin1 > 0.0:
+     x1 += margin1 * n
+@@ -2513,6 +2462,81 @@
+ 
+ 
+ @wp.func
++def _hfield_interior_face(
++  geom1: Geom, geom2: Geom, geomtype2: int, half_size: wp.vec2, dist: float, ncontact: int, x1: wp.vec3, x2: wp.vec3
++) -> Tuple[float, wp.vec3, wp.vec3]:
++  """Replaces a side face penetration of a flat prism by its top face penetration.
++
++  Adjacent prisms share their top vertices, so the height field surface is continuous and the
++  side faces between prisms are internal. A geom that rests on the field and reaches over a
++  prism boundary can nevertheless penetrate the prism through a side face as cheaply as through
++  the top face. EPA then picks the side face and reports a horizontal normal for a geom that is
++  pressed into a flat field. Such a contact is stiff in the wrong direction, and its normal is
++  ill conditioned when the penetration through both faces is nearly equal.
++
++  A contact is replaced by the penetration through the plane of the top face when
++  - the prism top face is within 30 degrees of horizontal,
++  - the normal is more than 60 degrees away from the top face normal and is not a bottom face,
++  - the witness on the prism is not on the outer boundary of the grid, where side faces are surface,
++  - the deepest point of geom2 along the top face normal, including its radius and margin, lies
++    within the top face footprint, so the penetration through the top face is the penetration of
++    this prism,
++  - this penetration is smaller than the thickness of the prism, and
++  - it exceeds the depth of the EPA result by at most 0.1 mm, so that the top face and the side
++    face are equally good exits and the choice between them is arbitrary.
++  Every other contact is the ordinary GJK / EPA result.
++  """
++  if ncontact == 0 or dist >= 0.0:
++    return dist, x1, x2
++
++  d = x1 - x2
++  length = wp.norm_l2(d)
++  if length < MINVAL:
++    return dist, x1, x2
++  n = d / length
++
++  a = geom1.hfprism[3]
++  b = geom1.hfprism[4]
++  c = geom1.hfprism[5]
++  top = wp.cross(b - a, c - a)
++  top_norm = wp.norm_l2(top)
++  if top_norm < MINVAL:
++    return dist, x1, x2
++  top = top / top_norm
++  if top[2] < 0.0:
++    top = -top
++  if top[2] < HFIELD_FLAT_COS:
++    return dist, x1, x2
++
++  # the normal is neither near the top face normal nor the bottom face normal
++  if wp.dot(n, top) >= HFIELD_SIDE_COS or n[2] <= -HFIELD_SIDE_COS:
++    return dist, x1, x2
++
++  # side faces on the outer boundary of the grid are surface
++  if wp.abs(x1[0]) >= half_size[0] - HFIELD_BOUNDARY_TOL or wp.abs(x1[1]) >= half_size[1] - HFIELD_BOUNDARY_TOL:
++    return dist, x1, x2
++
++  # deepest point of geom2 below the plane of the top face
++  sp = support(geom2, geomtype2, -top).point
++  depth = wp.dot(top, a - sp)
++  thickness = wp.dot(top, a - geom1.hfprism[0])
++  if depth <= 0.0 or depth >= thickness:
++    return dist, x1, x2
++
++  # only an ambiguous choice: the side face is as deep as the top face. A much deeper top face is
++  # a different penetration, e.g. of a geom at the bottom of a prism, and EPA's result is kept.
++  if depth > -dist + HFIELD_DEPTH_TOL:
++    return dist, x1, x2
++
++  # the deepest point is within the footprint of the top face
++  q = sp + depth * top
++  coordinates = _tri_affine_coord(a, b, c, q)
++  if wp.min(coordinates) < -HFIELD_FOOTPRINT_TOL:
++    return dist, x1, x2
++  return -depth, q, sp
++
++
++@wp.func
+ def ccd(
+   # In:
+   tolerance: float,
+@@ -2537,26 +2561,35 @@
+   overflow_out: wp.array[int],
+ ) -> Tuple[float, int, wp.vec3, wp.vec3, int]:
+   """General convex collision detection via GJK/EPA."""
++  # the GJK phase rewrites the size of geom1 and shrinks spheres and capsules to a point and a segment
++  half_size = wp.vec2(geom1.size[0], geom1.size[1])
++  size2 = geom2.size
++  margin2 = geom2.margin
+   needs_epa, dist, ncontact, x1, x2, result, geom1, geom2 = gjk_phase(
+     tolerance, cutoff, gjk_iterations, geom1, geom2, geomtype1, geomtype2, x_1, x_2
+   )
+-  if not needs_epa:
+-    return dist, ncontact, x1, x2, -1
+-  return epa_phase(
+-    tolerance,
+-    epa_iterations,
+-    result,
+-    geom1,
+-    geom2,
+-    geomtype1,
+-    geomtype2,
+-    vert,
+-    vert_index,
+-    face,
+-    face_pr,
+-    face_norm2,
+-    horizon,
+-    warn_overflow,
+-    worldid,
+-    overflow_out,
+-  )
++  idx = int(-1)
++  if needs_epa:
++    dist, ncontact, x1, x2, idx = epa_phase(
++      tolerance,
++      epa_iterations,
++      result,
++      geom1,
++      geom2,
++      geomtype1,
++      geomtype2,
++      vert,
++      vert_index,
++      face,
++      face_pr,
++      face_norm2,
++      horizon,
++      warn_overflow,
++      worldid,
++      overflow_out,
++    )
++  if geomtype1 == GeomType.HFIELD:
++    geom2.size = size2
++    geom2.margin = margin2
++    dist, x1, x2 = _hfield_interior_face(geom1, geom2, geomtype2, half_size, dist, ncontact, x1, x2)
++  return dist, ncontact, x1, x2, idx
+--- a/mujoco_warp/_src/solver.py
++++ b/mujoco_warp/_src/solver.py
+@@ -2547,17 +2547,16 @@
+         tangent_dot += z1 * z2
+ 
+     t = wp.max(wp.sqrt(tt), types.MJ_MINVAL)
+-    ttt = wp.max(t * t * t, types.MJ_MINVAL)
+     mu_tinv = math.safe_div(mu, t)
+     h = _elliptic_hessian_entry_from_projections(
+       dm,
+-      mu_tinv,
+-      mu * math.safe_div(n, ttt),
++      mu,
++      mu * math.safe_div(n, t),
+       mu2 - n * mu_tinv,
+       z01,
+       z02,
+-      projection1,
+-      projection2,
++      math.safe_div(projection1, t),
++      math.safe_div(projection2, t),
+       tangent_dot,
+     )
+ 
+@@ -2837,15 +2836,15 @@
+           tt += u * u
+ 
+       t = wp.max(wp.sqrt(tt), types.MJ_MINVAL)
+-      ttt = wp.max(t * t * t, types.MJ_MINVAL)
+       mu_over_t = math.safe_div(mu, t)
+-      mu_n_over_ttt = mu * math.safe_div(n, ttt)
+       tangent_diag = mu2 - n * mu_over_t
+-
+-      # Layout: tangent u[1:6], scales[6:12], dm, mu/t, mu*n/t^3, tangent diagonal.
++      for dim in range(1, wp.static(condim)):
++        terms[dim] = math.safe_div(terms[dim], t)
++
++      # Layout: unit tangent u/t[1:6], scales[6:12], dm, mu, mu*n/t, tangent diagonal.
+       terms[12] = dm
+-      terms[13] = mu_over_t
+-      terms[14] = mu_n_over_ttt
++      terms[13] = mu
++      terms[14] = mu * math.safe_div(n, t)
+       terms[15] = tangent_diag
+       return terms
+ 

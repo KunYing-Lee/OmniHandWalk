@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "handstand-walk"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["torch>=2.9", "numpy>=2", "mujoco>=3.3", "scipy>=1.14", "PyYAML",
+                "rsl-rl-lib==5.5.1", "tensordict", "onnx", "onnxruntime", "onnxscript"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: requires Isaac Lab and CUDA"]
+
+[tool.ruff]
+line-length = 110

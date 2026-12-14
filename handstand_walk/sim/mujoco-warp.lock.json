@@ -1,0 +1,14 @@
+{
+  "version": "3.12.0",
+  "patch": "contacts.patch",
+  "files": {
+    "mujoco_warp/_src/collision_gjk.py": {
+      "wheel": "fe2741a492f4e108a776aeb64c67dacf518845b16087209a6b9edda6367affdb",
+      "patched": "04fc3412594b108e9ffd2fff587981e8c3d37480c996e48bcb4233b7c8a9c929"
+    },
+    "mujoco_warp/_src/solver.py": {
+      "wheel": "509b43da297dc6e49efeacdbb59df675213e84afbdb26770471a5ba1855a24b3",
+      "patched": "e3a49b97648bff76521a872f0801bafcfe567c69d3e0630384c0044e6ae3785f"
+    }
+  }
+}

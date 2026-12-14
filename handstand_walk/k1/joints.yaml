@@ -1,0 +1,309 @@
+# Policy order. Armature includes the fitted hip values.
+motor_limit_ratio: 0.99
+joints:
+- name: Head_Yaw
+  home: 0.0
+  effort: 6.0
+  velocity: 7.85
+  knee_speed: 7.85
+  hardware_travel:
+  - -1.0297
+  - 1.0297
+  deploy_command_limits:
+  - -1.0471975511965976
+  - 1.0471975511965976
+  armature: 0.001
+- name: Head_Pitch
+  home: 0.0
+  effort: 6.0
+  velocity: 7.85
+  knee_speed: 7.85
+  hardware_travel:
+  - -0.2967
+  - 0.7505
+  deploy_command_limits:
+  - -0.29670597283903605
+  - 0.8936085770210968
+  armature: 0.001
+- name: Left_Shoulder_Pitch
+  home: 0.0
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -2.9495
+  - 1.2042
+  deploy_command_limits:
+  - -2.949606435870417
+  - 1.2042771838760873
+  measured_stops:
+  - -3.0
+  - -2.94
+  armature: 0.001
+- name: Left_Shoulder_Roll
+  home: -1.4
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -1.7278
+  - 1.5533
+  deploy_command_limits:
+  - -1.6580627893946132
+  - 1.6580627893946132
+  armature: 0.001
+- name: Left_Elbow_Pitch
+  home: 0.0
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -1.9024
+  - 1.9024
+  deploy_command_limits:
+  - -1.9024088846738192
+  - 1.9024088846738192
+  armature: 0.001
+- name: Left_Elbow_Yaw
+  home: -0.4
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -2.2514
+  - 0.6807
+  deploy_command_limits:
+  - -2.251474735072685
+  - 0.7853981633974483
+  armature: 0.001
+- name: Right_Shoulder_Pitch
+  home: 0.0
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -2.9495
+  - 1.2042
+  deploy_command_limits:
+  - -2.949606435870417
+  - 1.2042771838760873
+  measured_stops:
+  - -3.0
+  - -2.94
+  armature: 0.001
+- name: Right_Shoulder_Roll
+  home: 1.4
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -1.7278
+  - 1.5533
+  deploy_command_limits:
+  - -1.6580627893946132
+  - 1.6580627893946132
+  armature: 0.001
+- name: Right_Elbow_Pitch
+  home: 0.0
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -1.9024
+  - 1.9024
+  deploy_command_limits:
+  - -1.9024088846738192
+  - 1.9024088846738192
+  armature: 0.001
+- name: Right_Elbow_Yaw
+  home: 0.4
+  effort: 14.0
+  velocity: 33.51
+  knee_speed: 5.24
+  hardware_travel:
+  - -0.6807
+  - 2.2514
+  deploy_command_limits:
+  - -0.7853981633974483
+  - 2.251474735072685
+  armature: 0.001
+- name: Left_Hip_Pitch
+  home: -0.4
+  effort: 68.0
+  velocity: 14.66
+  knee_speed: 1.88
+  hardware_travel:
+  - -2.9844
+  - 2.1991
+  deploy_command_limits:
+  - -2.9845130209103035
+  - 2.199114857512855
+  armature: 0.002
+- name: Left_Hip_Roll
+  home: 0.0
+  effort: 76.0
+  velocity: 12.57
+  knee_speed: 2.62
+  hardware_travel:
+  - -0.384
+  - 1.5533
+  deploy_command_limits:
+  - -0.3839724354387525
+  - 1.5533430342749532
+  armature: 0.002
+- name: Left_Hip_Yaw
+  home: 0.0
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel:
+  - -1.0297
+  - 1.0297
+  deploy_command_limits:
+  - -1.0297442586766545
+  - 1.0297442586766545
+  armature: 0.0282528
+- name: Left_Knee_Pitch
+  home: 0.8
+  effort: 112.0
+  velocity: 12.57
+  knee_speed: 2.09
+  hardware_travel:
+  - -0.0175
+  - 2.2165
+  deploy_command_limits:
+  - 0.0
+  - 2.356194490192345
+  armature: 0.095625
+- name: Left_Ankle_Pitch
+  home: -0.4
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel: null
+  deploy_command_limits:
+  - -0.8691739674931761
+  - 0.34487706019407954
+  armature: 0.0565056
+- name: Left_Ankle_Roll
+  home: 0.0
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel: null
+  deploy_command_limits:
+  - -0.34487706019407954
+  - 0.34487706019407954
+  armature: 0.0565056
+- name: Right_Hip_Pitch
+  home: -0.4
+  effort: 68.0
+  velocity: 14.66
+  knee_speed: 1.88
+  hardware_travel:
+  - -2.9844
+  - 2.1991
+  deploy_command_limits:
+  - -2.9845130209103035
+  - 2.199114857512855
+  armature: 0.002
+- name: Right_Hip_Roll
+  home: 0.0
+  effort: 76.0
+  velocity: 12.57
+  knee_speed: 2.62
+  hardware_travel:
+  - -1.5533
+  - 0.384
+  deploy_command_limits:
+  - -1.5533430342749532
+  - 0.3839724354387525
+  armature: 0.002
+- name: Right_Hip_Yaw
+  home: 0.0
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel:
+  - -1.0123
+  - 1.0123
+  deploy_command_limits:
+  - -1.0297442586766545
+  - 1.0297442586766545
+  armature: 0.0282528
+- name: Right_Knee_Pitch
+  home: 0.8
+  effort: 112.0
+  velocity: 12.57
+  knee_speed: 2.09
+  hardware_travel:
+  - -0.0175
+  - 2.304
+  deploy_command_limits:
+  - 0.0
+  - 2.356194490192345
+  armature: 0.095625
+- name: Right_Ankle_Pitch
+  home: -0.4
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel: null
+  deploy_command_limits:
+  - -0.8691739674931761
+  - 0.34487706019407954
+  armature: 0.0565056
+- name: Right_Ankle_Roll
+  home: 0.0
+  effort: 38.3
+  velocity: 17.59
+  knee_speed: 7.85
+  hardware_travel: null
+  deploy_command_limits:
+  - -0.34487706019407954
+  - 0.34487706019407954
+  armature: 0.0565056
+parallel_ankle:
+  crank_axis_origins:
+  - - -0.001679
+    - 0.024
+    - 0.163552572
+  - - -0.009875
+    - -0.024
+    - 0.105132833
+  link_lengths:
+  - 0.158
+  - 0.082
+  crank_radius: 0.041
+  heel_in_foot:
+  - -0.029
+  - 0.0
+  - 0.0175
+  heel_width: 0.048
+  ankle_shift:
+  - 0.0
+  - 0.0
+  - 0.0
+  serial_zero_position:
+  - - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+  ik_clockwise: false
+  motor_zero:
+  - 1.6566428853568966
+  - 2.2061422737968965
+  mirror:
+  - false
+  - true
+  jacobian_box:
+  - - -0.87
+    - 0.345
+  - - -0.345
+    - 0.345
+  jacobian_gain_limit: 64
+  serial_torque_limit: 38.3
+  peak: 38.3
+  vmax: 17.59
+  vknee: 7.85
+  wire_cap: 30.0
