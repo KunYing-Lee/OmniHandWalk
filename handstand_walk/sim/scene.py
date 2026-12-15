@@ -21,6 +21,7 @@ from ..k1 import robot
 def newton_physics(solver):
     options = asdict(solver)
     use_graph = options.pop("use_cuda_graph")
+    options.pop("warn_overflow")  # applied to the compiled solver model in HandstandEnv
     return NewtonCfg(solver_cfg=MJWarpSolverCfg(**options), use_cuda_graph=use_graph)
 
 

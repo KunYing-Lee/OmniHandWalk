@@ -8,6 +8,10 @@ import torch
 from .motion import BODY_NAMES
 from .quat import quat_apply, quat_inv, quat_mul, yaw_quat
 
+# Reference frame where the landing and push-up from the handstand begins. A reference that ends
+# without the robot standing is charged to the bin holding this frame, so starts are drawn there.
+COME_DOWN_FRAME = 2300
+
 
 class MotionCommand:
     """Track entry frames and failure bins, or hold the inverted pose for walking."""
@@ -25,6 +29,7 @@ class MotionCommand:
         self.bin_count = int(motion.num_frames // (1 / env.step_dt)) + 1
         self.bin_failed_count = torch.zeros(self.bin_count, device=env.device)
         self.current_bin_failed = torch.zeros_like(self.bin_failed_count)
+        self.end_bin_failed = torch.zeros_like(self.bin_failed_count)
         self.body_pos_relative_w = torch.zeros(env.num_envs, len(BODY_NAMES), 3, device=env.device)
         self.body_quat_relative_w = torch.zeros(env.num_envs, len(BODY_NAMES), 4, device=env.device)
         self.reference_rotation = None
@@ -146,6 +151,17 @@ class MotionCommand:
         ).long()
         return
 
+    def record_reference_end(self, ids, standing):
+        """Charge references that ended without the robot standing to the come-down bin.
+
+        Termination-only failure counts miss a policy that never falls but stays crouched, because
+        the loose hold thresholds do not end the episode. Standing means upright, feet down, no hands.
+        """
+        failed = int((~standing[ids]).sum())
+        if failed:
+            bin_index = min(COME_DOWN_FRAME * self.bin_count // self.motion.num_frames, self.bin_count - 1)
+            self.end_bin_failed[bin_index] += failed
+
     def update_relative_body_poses(self):
         position = self.robot_anchor_pos_w.clone()
         position[:, 2] = self.anchor_pos_w[:, 2]
@@ -175,14 +191,19 @@ class MotionCommand:
             # The final evaluation step must retain the solved terminal state.
             self.time_steps[wrapped] = self.motion.num_frames - 1
         elif len(wrapped):
+            if not self.env.experiment.walk:
+                state = self.env.evaluation_state()
+                standing = (state["up"] > 0.9) & state["foot"] & ~state["hand"] & ~state["other"]
+                self.record_reference_end(wrapped, standing)
             # A reference wrap repositions an ongoing episode.
             self.sample(wrapped, torch.zeros(len(wrapped), device=wrapped.device, dtype=torch.bool))
             self.env.write_reference_state(wrapped)
             self.env.sim.forward()
         self.update_relative_body_poses()
         if ids is None and not self.env.experiment.evaluation:
-            self.bin_failed_count.mul_(0.999).add_(self.current_bin_failed, alpha=0.001)
+            self.bin_failed_count.mul_(0.999).add_(self.current_bin_failed + self.end_bin_failed, alpha=0.001)
             self.current_bin_failed.zero_()
+            self.end_bin_failed.zero_()
 
 
 def sample_velocity(ids, home):

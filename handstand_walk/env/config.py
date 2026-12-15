@@ -54,6 +54,7 @@ class Solver:
     tolerance: float = 1e-8
     use_mujoco_contacts: bool = True
     use_cuda_graph: bool = True
+    warn_overflow: bool = False
 
 
 @dataclass(frozen=True)

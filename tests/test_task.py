@@ -214,3 +214,33 @@ def test_reward_weights_and_entry_ramp():
     assert len(terms) == 16 and not terms["motion_body_lin_vel"].any()
     torch.testing.assert_close(terms["track_planar_velocity"], 2 * torch.tensor([0.0, -1.0]).exp())
     torch.testing.assert_close(terms["track_yaw_rate"], torch.tensor([0.0, -1.0]).exp())
+
+
+def test_reference_end_without_standing_is_charged_to_come_down_bin():
+    import torch
+    from types import SimpleNamespace
+
+    from handstand_walk.env.command import COME_DOWN_FRAME, MotionCommand
+
+    command = object.__new__(MotionCommand)
+    command.motion = SimpleNamespace(num_frames=2499)
+    command.bin_count = 51
+    command.end_bin_failed = torch.zeros(51)
+    standing = torch.tensor([True, False, True, False, False])
+    command.record_reference_end(torch.tensor([0, 1, 2]), standing)  # one crouched, two standing
+    bin_index = COME_DOWN_FRAME * 51 // 2499
+    assert command.end_bin_failed[bin_index] == 1
+    assert command.end_bin_failed.sum() == 1
+    command.record_reference_end(torch.tensor([0, 2]), standing)  # all standing: success adds nothing
+    assert command.end_bin_failed.sum() == 1
+    command.record_reference_end(torch.tensor([3, 4]), standing)
+    assert command.end_bin_failed[bin_index] == 3
+    # Sampling probabilities follow the same formula as MotionCommand.sample.
+    probabilities = command.end_bin_failed + 0.1 / 51
+    assert probabilities.argmax() == bin_index
+
+
+def test_solver_overflow_print_is_off_by_default():
+    from handstand_walk.env.config import Solver
+
+    assert Solver().warn_overflow is False

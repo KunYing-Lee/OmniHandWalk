@@ -137,6 +137,8 @@ class HandstandEnv(DirectRLEnv):
         import warp as wp
 
         solver = self.sim.physics_manager._solver
+        # Overflow still shows in solver_niter and the contact overflow flag; only the per-step print goes.
+        solver.mjw_model.opt.warn_overflow = self.experiment.solver.warn_overflow
         model = solver.mj_model
         newton_model = self.sim.physics_manager.get_model()
         labels = {
