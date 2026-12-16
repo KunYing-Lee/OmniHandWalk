@@ -63,7 +63,7 @@ def ppo_config(seed=42, iterations=30000):
     }
 
 
-def train(env, wrapped, output, iterations, init=None):
+def train(env, wrapped, output, iterations, init=None, resume=None):
     from rsl_rl.runners import OnPolicyRunner
     from rsl_rl.utils import check_nan
 
@@ -87,12 +87,19 @@ def train(env, wrapped, output, iterations, init=None):
             )
         run["init_checkpoint_sha256"] = init["sha256"]
         (output / "config.json").write_text(json.dumps(run, indent=2))
+    start = 0
+    if resume is not None:
+        # Restore networks, normalizers and optimizer; the reference-sampler failure bins start empty.
+        runner.alg.load(resume, None, strict=True)
+        start = resume["updates_completed"]
+        run["resume_checkpoint_sha256"] = resume["sha256"]
+        (output / "config.json").write_text(json.dumps(run, indent=2))
     runner.alg.train_mode()
     env.stagger_episodes()
     runner.logger.init_logging_writer()
     try:
         obs = wrapped.get_observations().to(experiment.device)
-        for iteration in range(iterations):
+        for iteration in range(start, iterations):
             env.set_iteration(iteration)
             begin = time.perf_counter()
             with torch.inference_mode():
@@ -122,7 +129,7 @@ def train(env, wrapped, output, iterations, init=None):
             elapsed = time.perf_counter() - begin
             runner.logger.log(
                 it=iteration,
-                start_it=0,
+                start_it=start,
                 total_it=iterations,
                 collect_time=collected - begin,
                 learn_time=elapsed - (collected - begin),
@@ -154,6 +161,7 @@ def main(argv=None):
         type=float,
         help="Share of resets starting in the come-down (default 0.2 for hold, 0 for walk)",
     )
+    parser.add_argument("--resume", type=Path, help="Continue training from a checkpoint of the same recipe")
     parser.add_argument("--init-checkpoint", type=Path, help="Warm start from a checkpoint (hold to walk transfer)")
     args = parser.parse_args(argv)
     if args.iterations < 1 or args.num_envs < 1:
@@ -166,7 +174,23 @@ def main(argv=None):
     experiment = HandstandConfig(
         args.task, args.num_envs, args.seed, args.device, come_down_start_share=share
     )
-    init = None
+    init = resume = None
+    if args.resume is not None:
+        import hashlib
+
+        if args.init_checkpoint is not None:
+            parser.error("Choose --resume or --init-checkpoint")
+        resume = torch.load(args.resume, map_location="cpu", weights_only=False)
+        resume["sha256"] = hashlib.sha256(args.resume.read_bytes()).hexdigest()
+        saved = resume["experiment"]
+        for field, value in asdict(experiment).items():
+            if saved.get(field) != value and field != "device":
+                parser.error(f"Resume checkpoint mismatch for {field}")
+        for field, value in identity(experiment).items():
+            if resume[field] != value:
+                parser.error(f"Resume checkpoint mismatch for {field}")
+        if resume["updates_completed"] >= args.iterations:
+            parser.error("Resume checkpoint is already at the requested iteration count")
     if args.init_checkpoint is not None:
         import hashlib
 
@@ -189,7 +213,7 @@ def main(argv=None):
     with launch(make_env_cfg(experiment)):
         env = HandstandEnv(make_env_cfg(experiment), experiment)
         try:
-            train(env, RslRlVecEnvWrapper(env), args.output, args.iterations, init)
+            train(env, RslRlVecEnvWrapper(env), args.output, args.iterations, init, resume)
         finally:
             env.close()
 
