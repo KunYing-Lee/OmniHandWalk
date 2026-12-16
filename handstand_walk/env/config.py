@@ -67,6 +67,9 @@ class HandstandConfig:
     fixed_velocity_command: tuple[float, float, float] | None = None
     # Share of all training resets that start uniformly in the come-down (frames 2200 to the end).
     come_down_start_share: float = 0.0
+    # Training only: (first frame, last frame, weight) multiplying the sampling probability of the bins
+    # whose centers lie in that frame range. Empty means no reweighting.
+    start_frame_weight: tuple = ()
     # Evaluation only: begin the reference at this frame instead of the standing start at frame 0.
     eval_start_frame: int = 0
     solver = Solver()
@@ -78,6 +81,14 @@ class HandstandConfig:
             raise ValueError("Fixed commands require walk evaluation")
         if not 0.0 <= self.come_down_start_share <= 1.0 or (self.walk and self.come_down_start_share):
             raise ValueError("The come-down start share is a hold fraction in [0, 1]")
+        if self.start_frame_weight and (
+            len(self.start_frame_weight) != 3
+            or self.start_frame_weight[0] > self.start_frame_weight[1]
+            or self.start_frame_weight[2] <= 0
+            or self.walk
+            or self.evaluation
+        ):
+            raise ValueError("A start frame weight is (first, last, positive weight) for hold training")
         if self.eval_start_frame < 0 or (self.eval_start_frame and (self.walk or not self.evaluation)):
             raise ValueError("A start frame is a nonnegative hold evaluation option")
 

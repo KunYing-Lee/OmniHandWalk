@@ -94,6 +94,7 @@ def train(env, wrapped, output, iterations, init=None, resume=None):
         start = resume["updates_completed"]
         run["resume_checkpoint_sha256"] = resume["sha256"]
         (output / "config.json").write_text(json.dumps(run, indent=2))
+    print(f"Resume iteration {start}; start frame weight {experiment.start_frame_weight or None}", flush=True)
     runner.alg.train_mode()
     env.stagger_episodes()
     runner.logger.init_logging_writer()
@@ -161,6 +162,13 @@ def main(argv=None):
         type=float,
         help="Share of resets starting in the come-down (default 0.2 for hold, 0 for walk)",
     )
+    parser.add_argument(
+        "--start-frame-weight",
+        type=float,
+        nargs=3,
+        metavar=("FIRST", "LAST", "WEIGHT"),
+        help="Multiply the adaptive sampling probability of bins whose centers lie in FIRST..LAST frames",
+    )
     parser.add_argument("--resume", type=Path, help="Continue training from a checkpoint of the same recipe")
     parser.add_argument("--init-checkpoint", type=Path, help="Warm start from a checkpoint (hold to walk transfer)")
     args = parser.parse_args(argv)
@@ -172,7 +180,12 @@ def main(argv=None):
     if share is None:
         share = 0.0 if args.task == "walk" else 0.2
     experiment = HandstandConfig(
-        args.task, args.num_envs, args.seed, args.device, come_down_start_share=share
+        args.task,
+        args.num_envs,
+        args.seed,
+        args.device,
+        come_down_start_share=share,
+        start_frame_weight=tuple(args.start_frame_weight or ()),
     )
     init = resume = None
     if args.resume is not None:
@@ -184,7 +197,7 @@ def main(argv=None):
         resume["sha256"] = hashlib.sha256(args.resume.read_bytes()).hexdigest()
         saved = resume["experiment"]
         for field, value in asdict(experiment).items():
-            if saved.get(field) != value and field != "device":
+            if field not in ("device", "start_frame_weight") and saved.get(field) != value:
                 parser.error(f"Resume checkpoint mismatch for {field}")
         for field, value in identity(experiment).items():
             if resume[field] != value:

@@ -285,3 +285,17 @@ def test_evaluation_start_frame():
     for bad in (dict(task="hold", eval_start_frame=5), dict(task="walk", evaluation=True, eval_start_frame=5)):
         with pytest.raises(ValueError):
             HandstandConfig(**bad)
+
+
+def test_start_frame_weight_scales_bins_by_center():
+    import torch
+
+    from handstand_walk.env.command import bin_weights
+    from handstand_walk.env.config import HandstandConfig
+
+    weights = bin_weights(50, 2499, (280, 380, 4.0), "cpu")
+    centers = (torch.arange(50) + 0.5) / 50 * 2498
+    assert torch.equal(weights != 1, (centers >= 280) & (centers <= 380))
+    assert weights.max().item() == 4.0 and weights.sum().item() == 50 + 3 * (weights != 1).sum().item()
+    assert torch.equal(bin_weights(50, 2499, (), "cpu"), torch.ones(50))
+    assert HandstandConfig("hold", start_frame_weight=(280, 380, 4.0)).start_frame_weight == (280, 380, 4.0)

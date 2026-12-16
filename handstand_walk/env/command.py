@@ -15,6 +15,16 @@ COME_DOWN_FRAME = 2300
 COME_DOWN_START_FRAME = 2200
 
 
+def bin_weights(bin_count, num_frames, start_frame_weight, device):
+    """Per-bin multiplier from a (first frame, last frame, weight) range, judged by bin center."""
+    weights = torch.ones(bin_count, device=device)
+    if start_frame_weight:
+        first, last, weight = start_frame_weight
+        centers = (torch.arange(bin_count, device=device) + 0.5) / bin_count * (num_frames - 1)
+        weights[(centers >= first) & (centers <= last)] = float(weight)
+    return weights
+
+
 def draw_come_down_starts(count, share, num_frames, device, generator=None):
     """Pick which of `count` resets start in the come-down and the frames they start at."""
     chosen = torch.rand(count, device=device, generator=generator) < share
@@ -39,6 +49,9 @@ class MotionCommand:
         self.bin_failed_count = torch.zeros(self.bin_count, device=env.device)
         self.current_bin_failed = torch.zeros_like(self.bin_failed_count)
         self.end_bin_failed = torch.zeros_like(self.bin_failed_count)
+        self.bin_weights = bin_weights(
+            self.bin_count, motion.num_frames, env.experiment.start_frame_weight, env.device
+        )
         # Running totals for logging: come-down starts, reference wraps, wraps ending standing.
         self.come_down_starts = self.reference_wraps = self.reference_wraps_standing = 0
         self.body_pos_relative_w = torch.zeros(env.num_envs, len(BODY_NAMES), 3, device=env.device)
@@ -152,7 +165,7 @@ class MotionCommand:
         if len(failed_bins):
             self.current_bin_failed[:] = torch.bincount(failed_bins, minlength=self.bin_count)
         # Resolved adaptive_kernel_size=1 makes the reference convolution the identity.
-        probabilities = self.bin_failed_count + 0.1 / self.bin_count
+        probabilities = (self.bin_failed_count + 0.1 / self.bin_count) * self.bin_weights
         probabilities /= probabilities.sum()
         bins = torch.multinomial(probabilities, len(ids), replacement=True, generator=generator)
         self.time_steps[ids] = (
