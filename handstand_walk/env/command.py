@@ -144,7 +144,7 @@ class MotionCommand:
         if self.reference_rotation is not None:
             self.reference_rotation[ids] = self.reference_rotation.new_tensor((0.0, 0.0, 0.0, 1.0))
         if self.env.experiment.walk or self.env.experiment.evaluation:
-            self.time_steps[ids] = 0
+            self.time_steps[ids] = self.env.experiment.eval_start_frame
             return
         failed_bins = ((self.time_steps[ids][terminated] * self.bin_count) // self.motion.num_frames).clamp(
             0, self.bin_count - 1

@@ -152,7 +152,7 @@ def main(argv=None):
     parser.add_argument(
         "--come-down-start-share",
         type=float,
-        help="Share of resets starting in the come-down (default 0.05 for hold, 0 for walk)",
+        help="Share of resets starting in the come-down (default 0.2 for hold, 0 for walk)",
     )
     parser.add_argument("--init-checkpoint", type=Path, help="Warm start from a checkpoint (hold to walk transfer)")
     args = parser.parse_args(argv)
@@ -162,7 +162,7 @@ def main(argv=None):
         parser.error("Select an empty output directory")
     share = args.come_down_start_share
     if share is None:
-        share = 0.0 if args.task == "walk" else 0.05
+        share = 0.0 if args.task == "walk" else 0.2
     experiment = HandstandConfig(
         args.task, args.num_envs, args.seed, args.device, come_down_start_share=share
     )

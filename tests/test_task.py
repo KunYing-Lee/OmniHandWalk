@@ -264,3 +264,24 @@ def test_come_down_start_share_and_frame_range():
     assert HandstandConfig("hold").come_down_start_share == 0.0
     with pytest.raises(ValueError):
         HandstandConfig("walk", come_down_start_share=0.05)
+
+
+def test_evaluation_start_frame():
+    import pytest
+    import torch
+    from types import SimpleNamespace
+
+    from handstand_walk.env.command import MotionCommand
+    from handstand_walk.env.config import HandstandConfig
+
+    cfg = HandstandConfig("hold", evaluation=True, eval_start_frame=2200)
+    command = object.__new__(MotionCommand)
+    command.env = SimpleNamespace(experiment=cfg)
+    command.reference_rotation = None
+    command.time_steps = torch.zeros(4, dtype=torch.long)
+    command.sample(torch.tensor([1, 3]), torch.zeros(2, dtype=torch.bool))
+    assert command.time_steps.tolist() == [0, 2200, 0, 2200]
+    assert HandstandConfig("hold", evaluation=True).eval_start_frame == 0
+    for bad in (dict(task="hold", eval_start_frame=5), dict(task="walk", evaluation=True, eval_start_frame=5)):
+        with pytest.raises(ValueError):
+            HandstandConfig(**bad)

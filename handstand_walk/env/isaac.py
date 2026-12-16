@@ -283,11 +283,13 @@ class HandstandEnv(DirectRLEnv):
         stand_ids = ids[:0]
         come_down = None
         if not self.experiment.walk:
-            selected = (
-                torch.ones(len(ids), device=self.device, dtype=torch.bool)
-                if self.experiment.evaluation
-                else torch.rand(len(ids), device=self.device) < 0.5
-            )
+            if self.experiment.evaluation:
+                # Evaluation starts at the perturbed standing pose, or on the reference at a later frame.
+                selected = torch.full(
+                    (len(ids),), not self.experiment.eval_start_frame, device=self.device, dtype=torch.bool
+                )
+            else:
+                selected = torch.rand(len(ids), device=self.device) < 0.5
             if self.experiment.come_down_start_share and not self.experiment.evaluation:
                 come_down, come_down_frames = draw_come_down_starts(
                     len(ids), self.experiment.come_down_start_share, self.motion.num_frames, self.device

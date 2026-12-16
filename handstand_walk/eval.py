@@ -33,7 +33,7 @@ def rollout(env, actor, command=None, seconds=20):
     obs, _ = env.reset(seed=env.experiment.seed)
     active = torch.ones(n, dtype=torch.bool, device=env.device)
     if command is None:
-        steps = env.motion.num_frames
+        steps = env.motion.num_frames - env.experiment.eval_start_frame
         held = torch.zeros_like(active, dtype=torch.long)
         saturated = torch.zeros(2, device=env.device)
     else:
@@ -90,6 +90,9 @@ def main(argv=None):
     parser.add_argument("--num-envs", type=int)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--start-frame", type=int, default=0, help="Hold only: start on the reference at this frame"
+    )
     args = parser.parse_args(argv)
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     task = checkpoint["experiment"]["task"]
@@ -102,6 +105,7 @@ def main(argv=None):
         args.device,
         evaluation=True,
         fixed_velocity_command=COMMANDS[0] if walk else None,
+        eval_start_frame=args.start_frame,
     )
     launch = checked_simulation_launcher()
     from .env.isaac import HandstandEnv
@@ -122,7 +126,9 @@ def main(argv=None):
         finally:
             env.close()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    summary = json.dumps(dict(task=task, seed=args.seed, results=results), indent=2)
+    summary = json.dumps(
+        dict(task=task, seed=args.seed, start_frame=args.start_frame, results=results), indent=2
+    )
     args.output.write_text(summary + "\n")
     print(summary)
 
