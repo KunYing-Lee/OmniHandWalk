@@ -19,7 +19,7 @@ from handstand_walk.env.quat import (
 )
 from handstand_walk.k1.robot import ACTION_SCALE, ASSET_PATH, HOME_POSITION, JOINT_NAMES, TORQUE_LIMIT
 
-from .command import MotionCommand, sample_velocity
+from .command import MotionCommand, draw_come_down_starts, sample_velocity
 from .config import EE_BODIES, ROBUST_ARM_ARMATURE, SUPPORT_BODIES
 from .entry import SHOULDERS, EntryImpulses, sample_ankle_offsets
 from .motion import BODY_NAMES, Motion
@@ -268,6 +268,9 @@ class HandstandEnv(DirectRLEnv):
                         ids, j
                     ].sum() / self.episode_physics_ticks[ids].sum().clamp_min(1)
                 log["Episode/max_chain_frame"] = self.max_chain_frame[ids].float().mean()
+                log["Episode/come_down_starts_total"] = float(self.command.come_down_starts)
+                log["Episode/reference_wraps_total"] = float(self.command.reference_wraps)
+                log["Episode/reference_wraps_standing_total"] = float(self.command.reference_wraps_standing)
                 for reason, flags in self.termination_terms.items():
                     log[f"Termination/{reason}"] = flags[ids].float().mean()
                 log["Termination/time_out"] = (
@@ -278,15 +281,24 @@ class HandstandEnv(DirectRLEnv):
             self.max_chain_frame[ids] = 0
         reference_ids = ids
         stand_ids = ids[:0]
+        come_down = None
         if not self.experiment.walk:
             selected = (
                 torch.ones(len(ids), device=self.device, dtype=torch.bool)
                 if self.experiment.evaluation
                 else torch.rand(len(ids), device=self.device) < 0.5
             )
+            if self.experiment.come_down_start_share and not self.experiment.evaluation:
+                come_down, come_down_frames = draw_come_down_starts(
+                    len(ids), self.experiment.come_down_start_share, self.motion.num_frames, self.device
+                )
+                selected &= ~come_down
             stand_ids, reference_ids = ids[selected], ids[~selected]
         if len(reference_ids):
             self.command.sample(reference_ids, self.reset_terminated[reference_ids])
+        if come_down is not None and come_down.any():
+            self.command.time_steps[ids[come_down]] = come_down_frames[come_down]
+            self.command.come_down_starts += int(come_down.sum())
         super()._reset_idx(ids)
         self._reset_robust_plant(ids)
         if len(reference_ids):

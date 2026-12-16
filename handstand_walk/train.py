@@ -149,13 +149,23 @@ def main(argv=None):
     parser.add_argument("--num-envs", type=int, default=4096)
     parser.add_argument("--iterations", type=int, default=30000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--come-down-start-share",
+        type=float,
+        help="Share of resets starting in the come-down (default 0.05 for hold, 0 for walk)",
+    )
     parser.add_argument("--init-checkpoint", type=Path, help="Warm start from a checkpoint (hold to walk transfer)")
     args = parser.parse_args(argv)
     if args.iterations < 1 or args.num_envs < 1:
         parser.error("Environment count and iterations must be positive")
     if args.output.exists() and any(args.output.iterdir()):
         parser.error("Select an empty output directory")
-    experiment = HandstandConfig(args.task, args.num_envs, args.seed, args.device)
+    share = args.come_down_start_share
+    if share is None:
+        share = 0.0 if args.task == "walk" else 0.05
+    experiment = HandstandConfig(
+        args.task, args.num_envs, args.seed, args.device, come_down_start_share=share
+    )
     init = None
     if args.init_checkpoint is not None:
         import hashlib

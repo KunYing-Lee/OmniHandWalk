@@ -226,6 +226,7 @@ def test_reference_end_without_standing_is_charged_to_come_down_bin():
     command.motion = SimpleNamespace(num_frames=2499)
     command.bin_count = 51
     command.end_bin_failed = torch.zeros(51)
+    command.reference_wraps = command.reference_wraps_standing = 0
     standing = torch.tensor([True, False, True, False, False])
     command.record_reference_end(torch.tensor([0, 1, 2]), standing)  # one crouched, two standing
     bin_index = COME_DOWN_FRAME * 51 // 2499
@@ -244,3 +245,22 @@ def test_solver_overflow_print_is_off_by_default():
     from handstand_walk.env.config import Solver
 
     assert Solver().warn_overflow is False
+
+
+def test_come_down_start_share_and_frame_range():
+    import pytest
+    import torch
+
+    from handstand_walk.env.command import COME_DOWN_START_FRAME, draw_come_down_starts
+    from handstand_walk.env.config import HandstandConfig
+
+    generator = torch.Generator().manual_seed(0)
+    chosen, frames = draw_come_down_starts(200_000, 0.05, 2499, "cpu", generator)
+    assert chosen.float().mean().item() == pytest.approx(0.05, abs=0.003)
+    assert frames.min().item() >= COME_DOWN_START_FRAME == 2200
+    assert frames.max().item() == 2498
+    assert frames.float().mean().item() == pytest.approx((2200 + 2498) / 2, abs=3)
+    assert not draw_come_down_starts(1000, 0.0, 2499, "cpu", generator)[0].any()
+    assert HandstandConfig("hold").come_down_start_share == 0.0
+    with pytest.raises(ValueError):
+        HandstandConfig("walk", come_down_start_share=0.05)

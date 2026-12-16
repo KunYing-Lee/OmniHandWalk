@@ -65,6 +65,8 @@ class HandstandConfig:
     device: str = "cuda:0"
     evaluation: bool = False
     fixed_velocity_command: tuple[float, float, float] | None = None
+    # Share of all training resets that start uniformly in the come-down (frames 2200 to the end).
+    come_down_start_share: float = 0.0
     solver = Solver()
 
     def __post_init__(self):
@@ -72,6 +74,8 @@ class HandstandConfig:
             raise ValueError("Choose hold or walk and a positive environment count")
         if self.fixed_velocity_command is not None and not (self.walk and self.evaluation):
             raise ValueError("Fixed commands require walk evaluation")
+        if not 0.0 <= self.come_down_start_share <= 1.0 or (self.walk and self.come_down_start_share):
+            raise ValueError("The come-down start share is a hold fraction in [0, 1]")
 
     @property
     def walk(self):

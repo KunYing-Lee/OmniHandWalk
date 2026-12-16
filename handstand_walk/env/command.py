@@ -11,6 +11,15 @@ from .quat import quat_apply, quat_inv, quat_mul, yaw_quat
 # Reference frame where the landing and push-up from the handstand begins. A reference that ends
 # without the robot standing is charged to the bin holding this frame, so starts are drawn there.
 COME_DOWN_FRAME = 2300
+# First frame of the come-down start range used by the optional fixed share of resets.
+COME_DOWN_START_FRAME = 2200
+
+
+def draw_come_down_starts(count, share, num_frames, device, generator=None):
+    """Pick which of `count` resets start in the come-down and the frames they start at."""
+    chosen = torch.rand(count, device=device, generator=generator) < share
+    frames = torch.randint(COME_DOWN_START_FRAME, num_frames, (count,), device=device, generator=generator)
+    return chosen, frames
 
 
 class MotionCommand:
@@ -30,6 +39,8 @@ class MotionCommand:
         self.bin_failed_count = torch.zeros(self.bin_count, device=env.device)
         self.current_bin_failed = torch.zeros_like(self.bin_failed_count)
         self.end_bin_failed = torch.zeros_like(self.bin_failed_count)
+        # Running totals for logging: come-down starts, reference wraps, wraps ending standing.
+        self.come_down_starts = self.reference_wraps = self.reference_wraps_standing = 0
         self.body_pos_relative_w = torch.zeros(env.num_envs, len(BODY_NAMES), 3, device=env.device)
         self.body_quat_relative_w = torch.zeros(env.num_envs, len(BODY_NAMES), 4, device=env.device)
         self.reference_rotation = None
@@ -158,6 +169,8 @@ class MotionCommand:
         the loose hold thresholds do not end the episode. Standing means upright, feet down, no hands.
         """
         failed = int((~standing[ids]).sum())
+        self.reference_wraps += len(ids)
+        self.reference_wraps_standing += len(ids) - failed
         if failed:
             bin_index = min(COME_DOWN_FRAME * self.bin_count // self.motion.num_frames, self.bin_count - 1)
             self.end_bin_failed[bin_index] += failed
