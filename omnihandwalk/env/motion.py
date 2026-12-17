@@ -1,6 +1,6 @@
 """Validated, device-resident tracking references in K1 MJCF body order.
 
-Adapted from mjlab, see licenses/mjlab_Apache-2.0.txt.
+Adapted from mjlab.
 """
 
 from dataclasses import dataclass

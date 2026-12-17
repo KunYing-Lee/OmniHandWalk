@@ -1,6 +1,6 @@
 """Reference motion command and adaptive sampling, adapted from mjlab.
 
-See licenses/mjlab_Apache-2.0.txt. Runtime quaternions are xyzw.
+Runtime quaternions are xyzw.
 """
 
 import torch

@@ -1,6 +1,6 @@
 """Startup inertia, friction and encoder randomization.
 
-Adapted from mjlab (licenses/mjlab_Apache-2.0.txt).
+Adapted from mjlab.
 """
 
 import torch

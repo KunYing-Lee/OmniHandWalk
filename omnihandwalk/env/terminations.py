@@ -1,6 +1,5 @@
 """Z-only tracking termination conditions, adapted from mjlab.
 
-See licenses/mjlab_Apache-2.0.txt.
 """
 
 from .quat import quat_apply_inverse

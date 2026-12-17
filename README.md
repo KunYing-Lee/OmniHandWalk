@@ -68,4 +68,4 @@ Observation order is reference joint positions and velocities (44), relative tru
 
 Outputs in order are `actions`, `joint_pos`, `joint_vel` (each [1, 22]), `body_pos_w`, `body_quat_w`, `body_lin_vel_w` and `body_ang_vel_w` (each [1, 25, 3] except quaternions [1, 25, 4] in wxyz order). Joint targets equal `HOME_POSITION + ACTION_SCALE * actions`. Use the full precision constants in [robot.py](omnihandwalk/k1/robot.py). Graph metadata rounds numeric lists to three decimals.
 
-See the [K1 asset attribution](omnihandwalk/k1/assets/ATTRIBUTION.md) and [license notices](licenses/).
+See the [K1 asset attribution](omnihandwalk/k1/assets/ATTRIBUTION.md).

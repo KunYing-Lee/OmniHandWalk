@@ -1,6 +1,5 @@
 """Pure Torch frame math (xyzw), adapted from mjlab.
 
-See licenses/mjlab_Apache-2.0.txt.
 """
 
 import torch

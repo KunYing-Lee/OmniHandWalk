@@ -1,6 +1,6 @@
 """Reference handstand MDP on Isaac Lab DirectRLEnv and Newton/MJWarp.
 
-Tracking algorithms adapted from mjlab (licenses/mjlab_Apache-2.0.txt).
+Tracking algorithms adapted from mjlab.
 """
 
 import xml.etree.ElementTree as ET

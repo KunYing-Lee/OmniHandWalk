@@ -6,7 +6,6 @@ build-backend = "hatchling.build"
 name = "omnihandwalk"
 version = "0.1.0"
 readme = "README.md"
-license-files = ["licenses/*.txt"]
 requires-python = ">=3.12"
 dependencies = ["torch>=2.9", "numpy>=2", "mujoco>=3.3", "scipy>=1.14", "PyYAML",
                 "rsl-rl-lib==5.5.1", "tensordict", "onnx", "onnxruntime", "onnxscript"]
