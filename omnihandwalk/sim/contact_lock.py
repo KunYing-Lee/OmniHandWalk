@@ -49,7 +49,7 @@ def check_install(*, lock_path=LOCK, apply=False):
         )
         raise ValueError(
             f"MuJoCo Warp contact lock failed ({problem or 'kernel SHA-256 mismatch'}).\n{details}\n"
-            "Run python -m handstand_walk.sim.contact_lock --apply on the pinned wheel."
+            "Run python -m omnihandwalk.sim.contact_lock --apply on the pinned wheel."
         )
 
     # Setup only. Replace private copies to leave uv's hardlinked wheel cache intact.

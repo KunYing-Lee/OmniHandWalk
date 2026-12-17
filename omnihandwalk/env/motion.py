@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
-from handstand_walk.k1.robot import JOINT_NAMES
+from omnihandwalk.k1.robot import JOINT_NAMES
 
 BODY_NAMES = (
     "Trunk",

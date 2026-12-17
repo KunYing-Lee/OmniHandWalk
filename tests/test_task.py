@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from handstand_walk.env.command import sample_velocity
-from handstand_walk.env.config import ACTOR_FIELDS, CRITIC_FIELDS, HandstandConfig
-from handstand_walk.env.entry import ANKLES, EntryImpulses, sample_ankle_offsets
-from handstand_walk.env.observations import assemble_actor, assemble_critic
-from handstand_walk.env.quat import (
+from omnihandwalk.env.command import sample_velocity
+from omnihandwalk.env.config import ACTOR_FIELDS, CRITIC_FIELDS, HandstandConfig
+from omnihandwalk.env.entry import ANKLES, EntryImpulses, sample_ankle_offsets
+from omnihandwalk.env.observations import assemble_actor, assemble_critic
+from omnihandwalk.env.quat import (
     orientation_6d,
     quat_apply,
     quat_error,
@@ -20,7 +20,7 @@ from handstand_walk.env.quat import (
     yaw_aligned_reference,
     yaw_quat,
 )
-from handstand_walk.env.terminations import termination_terms
+from omnihandwalk.env.terminations import termination_terms
 
 
 def test_observation_order_and_sizes():
@@ -142,8 +142,8 @@ def test_velocity_resampling():
 
 
 def test_reward_weights_and_entry_ramp():
-    from handstand_walk.actuation.runtime import ActuatorRuntime
-    from handstand_walk.env.rewards import reward_terms
+    from omnihandwalk.actuation.runtime import ActuatorRuntime
+    from omnihandwalk.env.rewards import reward_terms
 
     root = torch.zeros(2, 3)
     q = torch.zeros(2, 22)
@@ -220,7 +220,7 @@ def test_reference_end_without_standing_is_charged_to_come_down_bin():
     import torch
     from types import SimpleNamespace
 
-    from handstand_walk.env.command import COME_DOWN_FRAME, MotionCommand
+    from omnihandwalk.env.command import COME_DOWN_FRAME, MotionCommand
 
     command = object.__new__(MotionCommand)
     command.motion = SimpleNamespace(num_frames=2499)
@@ -242,7 +242,7 @@ def test_reference_end_without_standing_is_charged_to_come_down_bin():
 
 
 def test_solver_overflow_print_is_off_by_default():
-    from handstand_walk.env.config import Solver
+    from omnihandwalk.env.config import Solver
 
     assert Solver().warn_overflow is False
 
@@ -251,8 +251,8 @@ def test_come_down_start_share_and_frame_range():
     import pytest
     import torch
 
-    from handstand_walk.env.command import COME_DOWN_START_FRAME, draw_come_down_starts
-    from handstand_walk.env.config import HandstandConfig
+    from omnihandwalk.env.command import COME_DOWN_START_FRAME, draw_come_down_starts
+    from omnihandwalk.env.config import HandstandConfig
 
     generator = torch.Generator().manual_seed(0)
     chosen, frames = draw_come_down_starts(200_000, 0.05, 2499, "cpu", generator)
@@ -271,8 +271,8 @@ def test_evaluation_start_frame():
     import torch
     from types import SimpleNamespace
 
-    from handstand_walk.env.command import MotionCommand
-    from handstand_walk.env.config import HandstandConfig
+    from omnihandwalk.env.command import MotionCommand
+    from omnihandwalk.env.config import HandstandConfig
 
     cfg = HandstandConfig("hold", evaluation=True, eval_start_frame=2200)
     command = object.__new__(MotionCommand)
@@ -290,8 +290,8 @@ def test_evaluation_start_frame():
 def test_start_frame_weight_scales_bins_by_center():
     import torch
 
-    from handstand_walk.env.command import bin_weights
-    from handstand_walk.env.config import HandstandConfig
+    from omnihandwalk.env.command import bin_weights
+    from omnihandwalk.env.config import HandstandConfig
 
     weights = bin_weights(50, 2499, (280, 380, 4.0), "cpu")
     centers = (torch.arange(50) + 0.5) / 50 * 2498

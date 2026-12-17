@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 import torch
 
-from handstand_walk.actuation.stops import PITCH, PITCH_STOP
-from handstand_walk.env.config import ROBUST_ARM_ARMATURE, HandstandConfig
-from handstand_walk.sim.contact_lock import checked_simulation_launcher
+from omnihandwalk.actuation.stops import PITCH, PITCH_STOP
+from omnihandwalk.env.config import ROBUST_ARM_ARMATURE, HandstandConfig
+from omnihandwalk.sim.contact_lock import checked_simulation_launcher
 
 pytestmark = [
     pytest.mark.gpu,
@@ -22,8 +22,8 @@ pytestmark = [
 @pytest.mark.parametrize("task", ["walk", "hold"])
 def test_step_preserves_returned_observations_and_live_plant(task):
     launch_simulation = checked_simulation_launcher()
-    from handstand_walk.env.isaac import HandstandEnv
-    from handstand_walk.sim.scene import make_env_cfg
+    from omnihandwalk.env.isaac import HandstandEnv
+    from omnihandwalk.sim.scene import make_env_cfg
 
     experiment = HandstandConfig(task=task, num_envs=64)
     cfg = make_env_cfg(experiment)

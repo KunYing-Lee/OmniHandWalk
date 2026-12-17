@@ -7,7 +7,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from handstand_walk.k1.robot import JOINT_NAMES
+from omnihandwalk.k1.robot import JOINT_NAMES
 
 from .checkpoint import load_actor
 from .env.config import HandstandConfig

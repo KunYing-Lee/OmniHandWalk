@@ -8,8 +8,8 @@ import xml.etree.ElementTree as ET
 import torch
 from isaaclab.envs import DirectRLEnv
 
-from handstand_walk.actuation.stops import physical_ranges, write_real_stops
-from handstand_walk.env.quat import (
+from omnihandwalk.actuation.stops import physical_ranges, write_real_stops
+from omnihandwalk.env.quat import (
     quat_apply,
     quat_apply_inverse,
     quat_from_euler,
@@ -17,7 +17,7 @@ from handstand_walk.env.quat import (
     quat_mul,
     yaw_quat,
 )
-from handstand_walk.k1.robot import ACTION_SCALE, ASSET_PATH, HOME_POSITION, JOINT_NAMES, TORQUE_LIMIT
+from omnihandwalk.k1.robot import ACTION_SCALE, ASSET_PATH, HOME_POSITION, JOINT_NAMES, TORQUE_LIMIT
 
 from .command import MotionCommand, draw_come_down_starts, sample_velocity
 from .config import EE_BODIES, ROBUST_ARM_ARMATURE, SUPPORT_BODIES
@@ -54,8 +54,8 @@ class HandstandEnv(DirectRLEnv):
         self.encoder_bias = torch.zeros_like(self.actions)
         self.joint_speed_caps = self.home.new_tensor((7.85, 7.85) + (12.0,) * 20)
         self.actuator_tick = 0
-        from handstand_walk.actuation.isaac import IsaacActuatorAdapter
-        from handstand_walk.actuation.runtime import ActuatorRuntime
+        from omnihandwalk.actuation.isaac import IsaacActuatorAdapter
+        from omnihandwalk.actuation.runtime import ActuatorRuntime
 
         self.shoulder_time_at_limit = self.actions.new_zeros((self.num_envs, 4))
         self.actuator_adapter = IsaacActuatorAdapter(

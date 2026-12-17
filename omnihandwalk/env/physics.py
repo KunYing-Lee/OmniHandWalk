@@ -15,7 +15,7 @@ def collision_builder_scope():
     import warp as wp
     from isaaclab_newton.cloner import newton_builder_world_hook
 
-    from handstand_walk.k1.robot import ASSET_PATH, JOINT_NAMES, MASSLESS_FIXED_BODY_NAMES
+    from omnihandwalk.k1.robot import ASSET_PATH, JOINT_NAMES, MASSLESS_FIXED_BODY_NAMES
 
     source = mujoco.MjModel.from_xml_path(str(ASSET_PATH))
     limits = {n: (tuple(source.joint(n).solref), tuple(source.joint(n).solimp)) for n in JOINT_NAMES}

@@ -39,7 +39,7 @@ def ppo_config(seed=42, iterations=30000):
             "obs_normalization": True,
         },
         "algorithm": {
-            "class_name": "handstand_walk.ppo:MuonPPO",
+            "class_name": "omnihandwalk.ppo:MuonPPO",
             "num_learning_epochs": 5,
             "num_mini_batches": 4,
             "learning_rate": 0.001,

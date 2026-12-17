@@ -50,7 +50,7 @@ def converted_robot_path():
     conversion_dir = Path(os.environ.get("K1_USD_DIR", "runtime/k1_usd"))
     conversion = json.loads((conversion_dir / "conversion.json").read_text())
     if conversion["source_sha256"] != hashlib.sha256(robot.ASSET_PATH.read_bytes()).hexdigest():
-        raise RuntimeError("K1 MJCF changed after USD conversion; run python -m handstand_walk.sim.convert")
+        raise RuntimeError("K1 MJCF changed after USD conversion; run python -m omnihandwalk.sim.convert")
     return str((conversion_dir / conversion["usd_path"]).resolve(strict=True))
 
 

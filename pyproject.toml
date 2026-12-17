@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "handstand-walk"
+name = "omnihandwalk"
 version = "0.1.0"
 readme = "README.md"
 license-files = ["licenses/*.txt"]

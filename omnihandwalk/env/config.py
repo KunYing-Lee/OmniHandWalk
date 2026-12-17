@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from handstand_walk.k1.robot import JOINT_NAMES
+from omnihandwalk.k1.robot import JOINT_NAMES
 
 ASSETS = Path(__file__).with_name("assets")
 ROBUST_ARM_ARMATURE = (0.005, 0.012)

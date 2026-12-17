@@ -3,13 +3,13 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from handstand_walk.actuation.runtime import ActuatorRuntime
-from handstand_walk.actuation.stops import PITCH, PITCH_STOP, physical_ranges
-from handstand_walk.env.command import MotionCommand
-from handstand_walk.env.config import HandstandConfig
-from handstand_walk.env.motion import BODY_NAMES, Motion
-from handstand_walk.env.stand_starts import StandStartSampler
-from handstand_walk.k1.robot import JOINT_NAMES, TORQUE_LIMIT
+from omnihandwalk.actuation.runtime import ActuatorRuntime
+from omnihandwalk.actuation.stops import PITCH, PITCH_STOP, physical_ranges
+from omnihandwalk.env.command import MotionCommand
+from omnihandwalk.env.config import HandstandConfig
+from omnihandwalk.env.motion import BODY_NAMES, Motion
+from omnihandwalk.env.stand_starts import StandStartSampler
+from omnihandwalk.k1.robot import JOINT_NAMES, TORQUE_LIMIT
 
 
 def test_references_and_standing_distribution():

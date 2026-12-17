@@ -39,5 +39,5 @@ constraints="$(mktemp "$runtime_dir/isaac-constraints.XXXXXXXX")"
 trap 'rm -f "$constraints"' EXIT
 "$uv" pip freeze --python "$python" --exclude-editable > "$constraints"
 "$uv" pip install --python "$python" --constraints "$constraints" -e '.[test]'
-"$python" -m handstand_walk.sim.contact_lock --apply
-"$python" -m handstand_walk.sim.convert --output "$usd_dir"
+"$python" -m omnihandwalk.sim.contact_lock --apply
+"$python" -m omnihandwalk.sim.convert --output "$usd_dir"

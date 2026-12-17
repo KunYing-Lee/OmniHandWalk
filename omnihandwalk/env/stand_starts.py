@@ -4,7 +4,7 @@ import mujoco
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from handstand_walk.k1.robot import ASSET_PATH, JOINT_NAMES
+from omnihandwalk.k1.robot import ASSET_PATH, JOINT_NAMES
 
 
 class StandStartSampler:

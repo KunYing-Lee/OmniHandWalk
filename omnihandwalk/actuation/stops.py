@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 
-from handstand_walk.k1.robot import JOINT_NAMES, JOINTS, MOTOR_TRAVEL
+from omnihandwalk.k1.robot import JOINT_NAMES, JOINTS, MOTOR_TRAVEL
 
 DIRECT = tuple(i for i, travel in enumerate(MOTOR_TRAVEL) if travel is not None)
 PITCH = tuple(JOINT_NAMES.index(side + "_Shoulder_Pitch") for side in ("Left", "Right"))

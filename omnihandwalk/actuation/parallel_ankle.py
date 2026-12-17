@@ -2,7 +2,7 @@
 
 import torch
 
-from handstand_walk.k1.robot import GEOMETRY
+from omnihandwalk.k1.robot import GEOMETRY
 
 from .law import torque_bounds
 

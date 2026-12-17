@@ -2,7 +2,7 @@
 
 import torch
 
-from handstand_walk.k1.robot import (
+from omnihandwalk.k1.robot import (
     GEOMETRY,
     JOINT_NAMES,
     JOINTS,

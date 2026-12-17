@@ -19,8 +19,8 @@ def main():
     from isaaclab.sim.converters import MjcfConverter, MjcfConverterCfg
     from pxr import Usd, UsdPhysics
 
-    from handstand_walk.k1.robot import ASSET_PATH
-    from handstand_walk.k1.robot import JOINT_NAMES as joint_names
+    from omnihandwalk.k1.robot import ASSET_PATH
+    from omnihandwalk.k1.robot import JOINT_NAMES as joint_names
 
     converter = MjcfConverter(
         MjcfConverterCfg(

@@ -6,10 +6,10 @@ import torch
 from rsl_rl.models import MLPModel
 from tensordict import TensorDict
 
-from handstand_walk.checkpoint import identity, load_actor
-from handstand_walk.env.config import HandstandConfig
-from handstand_walk.export import export_checkpoint
-from handstand_walk.train import ppo_config
+from omnihandwalk.checkpoint import identity, load_actor
+from omnihandwalk.env.config import HandstandConfig
+from omnihandwalk.export import export_checkpoint
+from omnihandwalk.train import ppo_config
 
 
 def test_reference_ppo_configuration():
@@ -64,7 +64,7 @@ def test_policy_graph(tmp_path, task, width):
 
 
 def test_hold_to_walk_transfer_preserves_actions_at_zero_command():
-    from handstand_walk.checkpoint import transfer_state
+    from omnihandwalk.checkpoint import transfer_state
 
     opts = ppo_config()
     args = {k: v for k, v in opts["actor"].items() if k != "class_name"}
