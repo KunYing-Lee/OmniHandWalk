@@ -1,15 +1,13 @@
-# Booster K1 handstand walking
-
-Two policies trained from scratch: **hold** (stand → handstand → stand) and **walk** (omnidirectional walking on the hands). Both control all 22 joints at 50 Hz.
+# Booster K1 Omni-HandWalking
 
 <table>
   <tr>
     <th>Real K1</th>
-    <th>Simulation (1.15× speed; arrow = walk command)</th>
+    <th>Simulation</th>
   </tr>
   <tr>
-    <td><img src="docs/media/real.webp" width="360" alt="Real K1 handstand walking"></td>
-    <td><img src="docs/media/sim.webp" width="360" alt="Simulated K1 handstand walking"></td>
+    <td><img src="docs/media/real.webp" width="300" alt="Real K1 handstand walking"></td>
+    <td><img src="docs/media/sim.webp" width="300" alt="Simulated K1 handstand walking"></td>
   </tr>
 </table>
 
