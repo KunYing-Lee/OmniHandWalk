@@ -6,7 +6,7 @@
     <th>Simulation</th>
   </tr>
   <tr>
-    <td><img src="docs/media/real.webp" width="300" alt="Real K1 handstand walking"></td>
+    <td><a href="docs/media/real.mp4"><img src="docs/media/real.webp" width="300" alt="Real K1 handstand walking"></a></td>
     <td><img src="docs/media/sim.webp" width="300" alt="Simulated K1 handstand walking"></td>
   </tr>
 </table>
