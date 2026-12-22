@@ -46,4 +46,4 @@ Replace `hold` with `walk` for the walk policy. Quick check: `python -m omnihand
 
 The first output `actions` [1, 22] gives joint targets `HOME_POSITION + ACTION_SCALE * actions` (constants in [robot.py](omnihandwalk/k1/robot.py)). The graph includes the frozen observation normalization and reference.
 
-See the [K1 asset attribution](omnihandwalk/k1/assets/ATTRIBUTION.md).
+See the [K1 asset attribution](omnihandwalk/k1/assets/ATTRIBUTION.md) and [license notices](licenses/).
